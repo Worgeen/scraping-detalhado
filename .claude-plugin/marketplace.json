@@ -1,0 +1,5 @@
+{
+  "name": "scraping-detalhado",
+  "owner": { "name": "Worgeen" },
+  "plugins": [{ "name": "scraping-detalhado", "source": "./" }]
+}

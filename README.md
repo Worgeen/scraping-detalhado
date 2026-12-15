@@ -23,6 +23,8 @@ It also:
 /plugin install scraping-detalhado@worgeen-skills
 ```
 
+Or add it to your Claude account, so it syncs to your computers: in the Claude app open **Customize → Plugins → Add → Add marketplace**, enter `Worgeen/scraping-detalhado`, then add the plugin. Use one way or the other, not both.
+
 On first use the skill asks where to install its tools (about 15 MB: `playwright-core`, `turndown`, `turndown-plugin-gfm`, `@mixmark-io/domino`). It uses the Google Chrome that is already installed; it does not download a browser.
 
 Requirements: Node.js 18+, Google Chrome (or Microsoft Edge), Playwright MCP with the "Playwright Extension" from the Chrome Web Store (old name: Playwright MCP Bridge) for tier 3.
