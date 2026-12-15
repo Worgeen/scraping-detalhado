@@ -6,15 +6,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadConfig, CONFIG_PATH, parseArgs } from './lib/config.mjs';
+import { jinaKey, loadConfig, CONFIG_PATH, parseArgs } from './lib/config.mjs';
 
 const args = parseArgs(process.argv.slice(2), ['deep']);
 const issues = [];
-const info = { node: process.versions.node, config: CONFIG_PATH, jinaKey: !!process.env.JINA_API_KEY };
+const info = { node: process.versions.node, config: CONFIG_PATH, jinaKey: !!jinaKey() };
 
 if (Number(process.versions.node.split('.')[0]) < 18) issues.push('NODE_TOO_OLD: need Node 18 or newer');
 
 const cfg = loadConfig();
+// true = offer the optional key once (references/jina-key.md)
+info.offerJinaKey = !info.jinaKey && !cfg?.jinaKeyAnswer;
 if (!cfg || !cfg.depsDir) issues.push('NOT_SET_UP: no config. Ask the user for an install folder, then run setup.mjs.');
 else {
   info.depsDir = cfg.depsDir;

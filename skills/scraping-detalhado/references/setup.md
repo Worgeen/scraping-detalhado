@@ -51,5 +51,4 @@ The headless browser profile (cookies and logins of the scraping browser) goes t
 
 ## Optional: Jina API key
 
-Without a key: 20 requests per minute. With a free key from jina.ai: 500 per minute and 10M free tokens.
-The user sets it as the environment variable `JINA_API_KEY`. Do not write the key in any file and do not type it for the user.
+After the install, offer the key once: follow `references/jina-key.md`.

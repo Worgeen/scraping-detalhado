@@ -1,5 +1,5 @@
 // Tier 1: r.jina.ai. No browser and no window. Public pages only.
-import { loadConfig, sleep } from './config.mjs';
+import { jinaKey, loadConfig, sleep } from './config.mjs';
 import { classify, noiseRatio } from './validate.mjs';
 
 const BASE = process.env.JINA_BASE || 'https://r.jina.ai';
@@ -7,7 +7,7 @@ let lastCall = 0;
 
 function spacingMs() {
   const cfg = loadConfig() || {};
-  return process.env.JINA_API_KEY ? cfg.jinaSpacingWithKeyMs ?? 150 : cfg.jinaSpacingMs ?? 3200;
+  return jinaKey() ? cfg.jinaSpacingWithKeyMs ?? 150 : cfg.jinaSpacingMs ?? 3200;
 }
 
 async function throttle() {
@@ -23,7 +23,7 @@ async function throttle() {
 export async function jinaRaw(url, opts = {}) {
   await throttle();
   const headers = { Accept: 'application/json' };
-  if (process.env.JINA_API_KEY) headers.Authorization = `Bearer ${process.env.JINA_API_KEY}`;
+  if (jinaKey()) headers.Authorization = `Bearer ${jinaKey()}`;
   if (opts.selector) headers['X-Target-Selector'] = opts.selector;
   if (opts.remove) headers['X-Remove-Selector'] = opts.remove;
   if (opts.waitFor) headers['X-Wait-For-Selector'] = opts.waitFor;

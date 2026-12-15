@@ -37,6 +37,7 @@ Run `node "<skill>/scripts/doctor.mjs"`.
 - `"ok": true` → go to Step 1.
 - `NOT_SET_UP` or `MISSING_PACKAGE` → read `references/setup.md` and follow it. It installs about 15 MB, only after the user says yes, in a folder the user chooses.
 - `NO_CHROME` → follow the "No Chrome" part of `references/setup.md`.
+- `"offerJinaKey": true` → after the setup is ok, offer the optional free key ONE time: read `references/jina-key.md`. The answer is saved, so the skill does not ask again.
 
 ## Step 1: Prepare the job
 
@@ -94,7 +95,7 @@ Tell the user, in a few lines: how many pages are saved, the output folder, the 
 | Check after install, or after an update | `node "<skill>/scripts/doctor.mjs" --deep` |
 | Live test battery | `node "<skill>/scripts/selftest.mjs" --out "<empty test folder>"` (see `references/test-battery.md`) |
 
-Jina without a key allows 20 requests per minute; the scripts space the calls. If the environment variable `JINA_API_KEY` is set, the limit is 500 per minute.
+Jina without a key allows 20 requests per minute; the scripts space the calls. With the optional free key (`JINA_API_KEY`) the limit is 500 per minute. If the user asks for the key later, or wants to check it, read `references/jina-key.md`.
 
 ## Common mistakes (found in real tests)
 

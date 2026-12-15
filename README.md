@@ -27,6 +27,10 @@ On first use the skill asks where to install its tools (about 15 MB: `playwright
 
 Requirements: Node.js 18+, Google Chrome (or Microsoft Edge), Playwright MCP with the "Playwright Extension" from the Chrome Web Store (old name: Playwright MCP Bridge) for tier 3.
 
+## Optional: faster with a free Jina key
+
+Without a key, tier 1 reads 20 pages per minute. With a free key from [jina.ai/reader](https://jina.ai/reader) it reads up to 500. The skill offers this once and guides you; you can say no. The key stays in your user environment variable `JINA_API_KEY`, never in the chat or in a project file.
+
 ## Test
 
 ```

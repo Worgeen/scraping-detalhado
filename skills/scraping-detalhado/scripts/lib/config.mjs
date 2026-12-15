@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 export const CONFIG_PATH =
@@ -27,6 +28,21 @@ export function loadConfig() {
 
 export function saveConfig(cfg) {
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
+}
+
+let cachedKey;
+/**
+ * The optional Jina API key, or ''. On Windows it also reads the saved user variable, because a
+ * terminal that was open before the user saved the key does not see it. Never print this value.
+ */
+export function jinaKey() {
+  if (cachedKey !== undefined) return cachedKey;
+  cachedKey = (process.env.JINA_API_KEY || '').trim();
+  if (!cachedKey && process.platform === 'win32') {
+    const r = spawnSync('reg', ['query', 'HKCU\\Environment', '/v', 'JINA_API_KEY'], { encoding: 'utf8', windowsHide: true });
+    cachedKey = ((r.stdout || '').match(/JINA_API_KEY\s+REG_\w+\s+(\S+)/) || [])[1] || '';
+  }
+  return cachedKey;
 }
 
 export class SetupError extends Error {}
