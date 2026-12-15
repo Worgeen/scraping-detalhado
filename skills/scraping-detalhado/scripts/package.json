@@ -1,0 +1,12 @@
+{
+  "name": "scraping-detalhado-deps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runtime dependencies for the scraping-detalhado skill. setup.mjs copies this file to the install folder that the user chooses.",
+  "dependencies": {
+    "@mixmark-io/domino": "^2.3.0",
+    "playwright-core": "^1.66.0",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2"
+  }
+}

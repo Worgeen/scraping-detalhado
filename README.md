@@ -1,0 +1,40 @@
+# scraping-detalhado
+
+Claude Code skill that saves the full text of web pages as Markdown files, with few tokens and no lost content.
+
+| Tier | Tool | Window | When |
+|---|---|---|---|
+| 1 | [r.jina.ai](https://jina.ai/reader) | none | always first |
+| 2 | Headless Chrome (own profile) | none | Jina failed: anti-bot, empty page, login wall, YouTube |
+| 3 | Your own Chrome (Playwright MCP, `--extension`) | visible | only after you say yes |
+
+It also:
+
+- gets YouTube transcripts in the original spoken language (not the dubbed track, not the ad captions);
+- pauses and asks you when a site needs a login (it never types passwords);
+- lists paywalled pages in one short line each (it never bypasses paywalls);
+- lists videos without captions (title, duration, link) so you can pick which ones go to the `video-learn` skill;
+- converts logged-in pages to Markdown on your computer only.
+
+## Install
+
+```
+/plugin marketplace add Worgeen/worgeen-skills
+/plugin install scraping-detalhado@worgeen-skills
+```
+
+On first use the skill asks where to install its tools (about 15 MB: `playwright-core`, `turndown`, `turndown-plugin-gfm`, `@mixmark-io/domino`). It uses the Google Chrome that is already installed; it does not download a browser.
+
+Requirements: Node.js 18+, Google Chrome (or Microsoft Edge), Playwright MCP with the Playwright MCP Bridge extension for tier 3.
+
+## Test
+
+```
+node skills/scraping-detalhado/scripts/selftest.mjs --out <empty folder>
+```
+
+See `skills/scraping-detalhado/references/test-battery.md`.
+
+## Release
+
+Increase `"version"` in `.claude-plugin/plugin.json`, commit, push.
