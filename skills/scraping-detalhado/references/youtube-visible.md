@@ -10,7 +10,25 @@ Why wait for ads: if an ad plays first, the captions you capture belong to the a
 
 1. `browser_tabs` action `new` with `https://www.youtube.com/watch?v=<id>`.
 2. `browser_wait_for` time 3.
-3. `browser_evaluate` with `format: "string"`, `filename: "<output folder>\_tmp\<id>.md"` and this function.
+3. Skip the ad. Run `browser_evaluate` with this function (it also mutes the video):
+
+```js
+async () => {
+  const mp = document.querySelector('#movie_player'), v = document.querySelector('video');
+  v.muted = true; v.play().catch(() => {});
+  for (let i = 0; i < 40; i++) {
+    if (!mp.classList.contains('ad-showing')) return 'NO_AD';
+    if (document.querySelector('.ytp-skip-ad-button')?.offsetParent) return 'SKIP';
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return 'AD_WITHOUT_SKIP';
+}
+```
+
+   - `SKIP` → `browser_click` with `target: ".ytp-skip-ad-button"`, then run this step again (a second ad can follow; max 3 times).
+   - `NO_AD` or `AD_WITHOUT_SKIP` → go to step 4. The next function waits up to 2 minutes for the ad to end.
+   - Do not click the button from JavaScript: YouTube ignored `element.click()` in a test (Dec 2026, about 55 clicks on one ad). The real click of `browser_click` is the replacement, but it is NOT confirmed yet: no skippable ad came up again during the test. If it fails, the wait in step 4 still protects the transcript.
+4. `browser_evaluate` with `format: "string"`, `filename: "<output folder>\_tmp\<id>.md"` and this function.
    To force a language, change `LANG = null` to a code such as `'pt'`.
 
 ```js
@@ -29,7 +47,6 @@ async () => {
   if (!t) return `NO_TRACK_FOR_${LANG}`;
   v.muted = true; v.play().catch(() => {});
   for (let i = 0; i < 120 && mp.classList.contains('ad-showing'); i++) {
-    document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button')?.click();
     await sleep(1000);
   }
   performance.clearResourceTimings();
@@ -67,12 +84,12 @@ async () => {
 }
 ```
 
-4. If the saved file starts with `NO_CAPTIONS`, the video goes to video-learn (SKILL.md Step 4). The line also has the title and the duration.
-5. If it says `NO_CAPTION_REQUEST`, run step 3 one more time (the player was slow). If it fails again, report the video.
-6. Otherwise convert:
+5. If the saved file starts with `NO_CAPTIONS`, the video goes to video-learn (SKILL.md Step 4). The line also has the title and the duration.
+6. If it says `NO_CAPTION_REQUEST`, run step 4 one more time (the player was slow). If it fails again, report the video.
+7. Otherwise convert:
    ```
    node "<skill>/scripts/html2md.mjs" --markdown --in "<that file>" --url "<video url>" --out "<output folder>" --method youtube-captions-visible --delete-in
    ```
-7. Close the tab.
+8. Close the tab.
 
 The function plays the video MUTED and pauses it at the end. It also turns the captions off again, so the user's YouTube settings stay the same.
