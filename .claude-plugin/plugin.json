@@ -1,6 +1,6 @@
 {
   "name": "scraping-detalhado",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Scrape web pages, docs, PDFs, YouTube and social media into complete Markdown files: r.jina.ai first, then headless Chrome, then the user's own Chrome only with permission.",
   "author": { "name": "Worgeen" },
   "repository": "https://github.com/Worgeen/scraping-detalhado",

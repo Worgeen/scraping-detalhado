@@ -27,7 +27,7 @@ async () => {
 
    - `SKIP` → `browser_click` with `target: ".ytp-skip-ad-button"`, then run this step again (a second ad can follow; max 3 times).
    - `NO_AD` or `AD_WITHOUT_SKIP` → go to step 4. The next function waits up to 2 minutes for the ad to end.
-   - Do not click the button from JavaScript: YouTube ignored `element.click()` in a test (Dec 2026, about 55 clicks on one ad). The real click of `browser_click` is the replacement, but it is NOT confirmed yet: no skippable ad came up again during the test. If it fails, the wait in step 4 still protects the transcript.
+   - Do not click the button from JavaScript: YouTube ignored `element.click()` in a test (Dec 2026, about 55 clicks on one ad). The real click of `browser_click` worked on 2026-12-15: the ad stopped at once. If it fails, the wait in step 4 still protects the transcript.
 4. `browser_evaluate` with `format: "string"`, `filename: "<output folder>\_tmp\<id>.md"` and this function.
    To force a language, change `LANG = null` to a code such as `'pt'`.
 
