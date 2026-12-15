@@ -11,6 +11,7 @@ import { parseArgs, readUrlList, SetupError } from './lib/config.mjs';
 import { jinaFetch } from './lib/jina.mjs';
 import { openContext, fetchPage, pool, tabLimit } from './lib/browser.mjs';
 import { isYouTubeVideo, youtubeTranscript, fmtDuration } from './lib/youtube.mjs';
+import { videoCandidates as listVideos } from './lib/videos.mjs';
 import { saveMarkdown, report, writeReportMd } from './lib/out.mjs';
 
 const args = parseArgs(process.argv.slice(2), ['expand', 'no-browser']);
@@ -90,10 +91,10 @@ if (!args['no-browser'] && (forBrowser.length || youtube.length)) {
       const r = await youtubeTranscript(ctx, url, { lang: args.lang });
       if (r.status === 'ok') {
         const file = save(url, r, 'youtube-captions', { duration: fmtDuration(r.durationSec), language: r.language });
-        done({ url, status: 'ok', method: 'youtube-captions', words: r.words, title: r.title, file });
+        done({ url, status: 'ok', method: 'youtube-captions', words: r.words, title: r.title, duration: fmtDuration(r.durationSec), file });
       } else if (r.status === 'no-captions')
         done({ url, status: 'no-captions', method: 'youtube', title: r.title, duration: fmtDuration(r.durationSec), next: 'video-learn' });
-      else done({ url, status: r.status, method: 'youtube', title: r.title, reason: r.reason, next: 'try-visible-chrome' });
+      else done({ url, status: r.status, method: 'youtube', title: r.title, duration: r.durationSec ? fmtDuration(r.durationSec) : undefined, reason: r.reason, next: 'try-visible-chrome' });
     }
     await ctx.close().catch(() => {});
   }
@@ -103,9 +104,7 @@ const md = writeReportMd(outDir);
 const counts = {};
 for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1;
 const needsUser = results.filter((r) => r.next && r.next !== 'none').map((r) => ({ url: r.url, status: r.status, next: r.next }));
-const videoCandidates = results
-  .filter((r) => r.next === 'video-learn' || r.videos)
-  .map((r) => ({ url: r.url, title: r.title, duration: r.duration || (r.videos || []).join(', ') }));
+const videoCandidates = listVideos(results);
 console.log(
   'SUMMARY ' +
     JSON.stringify({ counts, needsUser, videoCandidates, report: md && md.file, failedForGood: results.filter((r) => r.next === 'none').map((r) => r.url) }),

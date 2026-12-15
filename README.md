@@ -13,7 +13,7 @@ It also:
 - gets YouTube transcripts in the original spoken language (not the dubbed track, not the ad captions);
 - pauses and asks you when a site needs a login (it never types passwords);
 - lists paywalled pages in one short line each (it never bypasses paywalls);
-- lists videos without captions (title, duration, link) so you can pick which ones go to the `video-learn` skill;
+- lists every captured video (title, duration, link), also when its transcript is already saved, so you can pick which ones go to the `video-learn` skill;
 - converts logged-in pages to Markdown on your computer only.
 
 ## Install

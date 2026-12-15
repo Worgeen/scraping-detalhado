@@ -84,7 +84,7 @@ async () => {
 }
 ```
 
-5. If the saved file starts with `NO_CAPTIONS`, the video goes to video-learn (SKILL.md Step 4). The line also has the title and the duration.
+5. If the saved file starts with `NO_CAPTIONS`, there is no transcript to save: the video is in the list of SKILL.md Step 4 (video-learn). The line also has the title and the duration.
 6. If it says `NO_CAPTION_REQUEST`, run step 4 one more time (the player was slow). If it fails again, report the video.
 7. Otherwise convert:
    ```

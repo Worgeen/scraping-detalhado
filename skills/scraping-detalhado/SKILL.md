@@ -53,7 +53,7 @@ node "<skill>/scripts/scrape.mjs" --out "<folder>" --urls-file "<list.txt>"
 
 Options: `--expand` (click "show more" controls), `--scrolls N` (default 3), `--tabs N` (parallel tabs, max 20, default 4), `--lang pt` (force a caption language for YouTube), `--no-browser` (tier 1 only).
 
-Output: one JSON line per URL, then one line that starts with `SUMMARY`. Use `SUMMARY.needsUser`, `SUMMARY.videoCandidates` and `SUMMARY.failedForGood` for Step 3 and Step 4.
+Output: one JSON line per URL, then one line that starts with `SUMMARY`. Use `SUMMARY.needsUser` and `SUMMARY.failedForGood` for Step 3 and Step 5. `SUMMARY.videoCandidates` shows the videos found so far: Step 4 makes the final list.
 
 ## Step 3: Handle the pages that need the user
 
@@ -64,20 +64,23 @@ Use the `next` field of each item in `SUMMARY.needsUser`:
 | `ask-login` | Ask with AskUserQuestion: "<site> needs a login." Options: (a) "Log in now in the scraping window": run `node "<skill>/scripts/browser.mjs" login "<url>"`, tell the user to log in and then close the window, then run `node "<skill>/scripts/browser.mjs" fetch --out "<folder>" "<url>"`. (b) "Use my Chrome": tier 3. (c) "Skip". The scraping profile keeps the login for the next runs. |
 | `try-visible-chrome` | Ask ONE question for all of these pages together: "N pages blocked the invisible browser. Open them in your Chrome?" If yes, do tier 3 (`references/tier3-visible-chrome.md`). If no, report them. |
 | `paywall` | Do not retry. Report one line per page, for example: `Não acessei: <link> (paywall)`. |
-| `video-learn` | Step 4. |
+| `video-learn` | Step 4 (all videos go there, not only these). |
 
-## Step 4: Videos without captions → video-learn
+## Step 4: Offer EVERY captured video to video-learn
 
-Candidates: items with status `no-captions`, and pages with a `videos` field (Instagram, TikTok, X, Facebook and similar).
+Do this after Step 3, one time per job, when the job has one video or more. A saved transcript does not remove a video from the list: the transcript has the speech, and video-learn also gets the screen text, the images and the pacing. The user chooses.
 
-1. If a candidate has no title or duration, run `node "<skill>/scripts/browser.mjs" probe "<url>" ...`.
-2. Show a short list in the chat. First line: the number of videos. Then one line per video: `N. <title> — <duration> — <link>`.
-3. Ask with AskUserQuestion, `multiSelect: true`: one option per video. Label: short title + duration. Description: the link. One call holds 4 questions × 4 options = 16 videos. If there are more, ask again for the next 16.
-4. Give ONLY the selected URLs to the `video-learn` skill (plugin `video-learn@worgeen-skills`). If that skill is not installed, tell the user and stop this step.
+1. List the videos of this job, from all tiers: `node "<skill>/scripts/videos.mjs" --out "<folder>" --urls-file "<list.txt>"`. `COUNT 0` → go to Step 5.
+2. For items with `check: true`, or with no title or duration, run `node "<skill>/scripts/browser.mjs" probe "<url>" ...`. Remove an item with `check: true` only if the probe opened the page and found 0 videos. If a login or a block stopped the probe, keep the item and show `?`. If the item is a profile or a feed, use the links of its videos, not the page link.
+3. Show the list in the chat. First line: the number of videos. Then one line per video: `N. <title> — <duration> — <text status> — <link>`. Text status from `text`: `transcript` = speech saved, `page` = only the post text saved, `none` = no text.
+4. Ask which ones go to video-learn. Never send a video that the user did not select.
+   - 1 to 12 videos: AskUserQuestion, `multiSelect: true`, 3 videos per question plus the option "None of these". Label: short title + duration. Description: text status + link.
+   - More than 12: ask the user to answer with the numbers, "all" or "none".
+5. Use the `video-learn` skill (plugin `video-learn@worgeen-skills`) for the selected URLs, one video at a time. It has its own setup questions: follow them. If it is not installed, tell the user and go to Step 5.
 
 ## Step 5: Finish
 
-Tell the user, in a few lines: how many pages are saved, the output folder, the `_report.md` path, the paywall lines, and the pages that failed for good (with the reason). Do not show page text.
+Tell the user, in a few lines: how many pages are saved, the output folder, the `_report.md` path, the paywall lines, the pages that failed for good (with the reason), and which videos went to video-learn. Do not show page text.
 
 ## Quick reference
 
@@ -89,6 +92,7 @@ Tell the user, in a few lines: how many pages are saved, the output folder, the 
 | Feed that drops old items while you scroll (X, Reddit) | `browser.mjs fetch --collect "article" --scrolls 15 <url>` |
 | All links of a listing page (channel, archive) | `browser.mjs links --match "<regex>" --scrolls 10 <url>` |
 | YouTube transcript only | `browser.mjs youtube --out "<folder>" [--lang pt] <url>` |
+| All videos captured in a job | `node "<skill>/scripts/videos.mjs" --out "<folder>" --urls-file "<list>"` |
 | Title + duration of videos | `browser.mjs probe <url> ...` |
 | Login in the scraping profile | `browser.mjs login <url>` (visible window) |
 | Tier 3 HTML saved from the user's Chrome → Markdown | `node "<skill>/scripts/html2md.mjs" --in "<file.html>" --url "<url>" --out "<folder>" --delete-in` |

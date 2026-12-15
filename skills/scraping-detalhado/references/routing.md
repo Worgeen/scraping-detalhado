@@ -28,7 +28,7 @@ A single render returns only the first items. Use one of these, in this order:
 ## YouTube
 
 - Video (`watch?v=`, `youtu.be/`, `/shorts/`, `/live/`): `scrape.mjs` routes it to the transcript method. It takes the original spoken language (auto captions follow the speech). Use `--lang <code>` only when the user wants another language.
-- No captions → status `no-captions` → SKILL.md Step 4 (video-learn).
+- With or without captions, every video goes to the choice list of SKILL.md Step 4 (video-learn).
 - Channel or playlist: see "Listing pages". Ask the user which videos to fetch before you fetch many.
 
 ## Social media
