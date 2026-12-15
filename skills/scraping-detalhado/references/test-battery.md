@@ -56,7 +56,7 @@ Bugs found by the first run and fixed:
 2. Mercado Livre and NYT came out `empty`: the HTTP 403 and the captcha iframe were lost (`convert.mjs` removes iframes). `fetchPage` now passes the HTTP status and the src of a known captcha frame to `classify`, which returns `blocked` when the page has fewer than 400 words.
 3. YouTube gave `error: caption file was empty`. It is now `blocked` with the reason, so the skill offers tier 3.
 
-Not tested yet: `references/youtube-visible.md` in the user's visible Chrome on this computer (the Playwright MCP was not loaded in the session).
+Tier 3 check (2026-12-14, visible Chrome, Playwright MCP with `--extension`): `references/youtube-visible.md` PASSED on the same video. Portuguese `asr` track, 2,217 transcript words, from 0:00 to 14:53 of 14:56. An ad played first and its captions did not enter the file. On this computer, YouTube transcripts need tier 3.
 
 ## When a case fails
 

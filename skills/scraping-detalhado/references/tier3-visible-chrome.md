@@ -5,7 +5,7 @@ It uses the user's real Chrome profile: their logins, their cookies. Windows ope
 
 ## Rules
 
-- Use the Playwright MCP tools of the server that runs with `--extension` (Playwright MCP Bridge).
+- Use the Playwright MCP tools of the server that runs with `--extension` (Chrome Web Store: "Playwright Extension", old name "Playwright MCP Bridge").
 - Interact with `browser_snapshot` and element refs. Take screenshots only to debug a visual problem, or if the user asks.
 - Open new tabs for your work. Do not use or close the user's own tabs.
 - Max 20 tabs at the same time. Close every tab you opened when you finish.
