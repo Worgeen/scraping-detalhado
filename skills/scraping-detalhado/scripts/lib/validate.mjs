@@ -62,9 +62,10 @@ export function noiseRatio(text) {
 
 /**
  * @param {{url:string, title?:string, content:string, warning?:string, finalUrl?:string,
- *          httpStatus?:number, challengeFrame?:string}} r
+ *          httpStatus?:number, challengeFrame?:string, words?:number}} r
+ *   words: words of the main part, when the caller knows it (menus do not count for "not-found").
  *   httpStatus: status of the main page response (browser only). challengeFrame: src of a captcha iframe.
- * @returns {{status:'ok'|'blocked'|'login'|'paywall'|'empty', reason:string, words:number, notes:string[]}}
+ * @returns {{status:'ok'|'blocked'|'not-found'|'login'|'paywall'|'empty', reason:string, words:number, notes:string[]}}
  */
 export function classify(r) {
   const content = r.content || '';
@@ -79,6 +80,9 @@ export function classify(r) {
   // Captcha drawn inside an iframe (DataDome, hCaptcha...): the converted text is empty, but the page is a wall.
   if (words < 400 && r.challengeFrame) return { status: 'blocked', reason: `captcha frame (${r.challengeFrame})`, words, notes };
   if (words < 400 && BLOCK_HTTP.has(r.httpStatus)) return { status: 'blocked', reason: `HTTP ${r.httpStatus} with a short page`, words, notes };
+  // Some sites answer 404 with the full article, so only a SHORT page is "not-found".
+  const gone = (warn.match(/returned error (404|410)\b/i) || [])[1] || ([404, 410].includes(r.httpStatus) && r.httpStatus);
+  if (gone && (r.words ?? words) < 400) return { status: 'not-found', reason: `the site says HTTP ${gone}: the page does not exist`, words, notes };
   if (/\/(login|signin|authwall|accounts\/login)/i.test(where) && words < 600)
     return { status: 'login', reason: 'redirected to login', words, notes };
   const title = r.title || '';

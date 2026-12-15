@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import { parseArgs, SetupError } from './lib/config.mjs';
 import { htmlToMarkdown } from './lib/convert.mjs';
 import { classify } from './lib/validate.mjs';
-import { saveMarkdown, report, writeReportMd } from './lib/out.mjs';
+import { applyCompleteness, hasText } from './lib/completeness.mjs';
+import { savePage, report, writeReportMd } from './lib/out.mjs';
 
 const args = parseArgs(process.argv.slice(2), ['keep-chrome', 'delete-in', 'markdown']);
 if (!args.in || !args.url || !args.out) {
@@ -26,17 +27,15 @@ try {
       html = JSON.parse(html);
     } catch {}
   }
-  let markdown, title;
+  let markdown, title, missing;
   if (args.markdown) {
     markdown = html.trim();
     title = args.title || (markdown.match(/^# (.+)$/m) || [])[1] || '';
-  } else ({ markdown, title } = htmlToMarkdown(html, { url: args.url, selector: args.selector, keepChrome: !!args['keep-chrome'] }));
-  const v = classify({ url: args.url, title, content: markdown });
+  } else ({ markdown, title, missing } = htmlToMarkdown(html, { url: args.url, selector: args.selector, keepChrome: !!args['keep-chrome'] }));
+  const v = applyCompleteness(classify({ url: args.url, title, content: markdown }), missing);
   const method = args.method || 'browser-visible';
-  if (v.status === 'ok') {
-    const file = saveMarkdown(args.out, { source_url: args.url, title, fetched_at: new Date().toISOString(), method, words: v.words, notes: v.notes }, markdown);
-    report(args.out, { url: args.url, status: 'ok', method, words: v.words, title, file, notes: v.notes.length ? v.notes : undefined });
-  } else report(args.out, { url: args.url, status: v.status, method, reason: v.reason });
+  if (hasText(v.status)) report(args.out, savePage(args.out, args.url, { ...v, title, content: markdown }, method));
+  else report(args.out, { url: args.url, status: v.status, method, reason: v.reason });
   writeReportMd(args.out);
   if (args['delete-in']) fs.rmSync(args.in, { force: true });
 } catch (e) {

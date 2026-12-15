@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isYouTubeVideo } from './youtube.mjs';
+import { hasText } from './completeness.mjs';
 
 // [host, path or query that means "this URL is one video"]
 const SURE = [
@@ -52,7 +53,7 @@ export function videoCandidates(rows) {
   for (const r of byUrl.values()) {
     const kind = videoKind(r.url);
     if (!kind && !r.videos?.length && r.next !== 'video-learn') continue;
-    const text = r.status !== 'ok' ? 'none' : /^youtube-captions/.test(r.method || '') ? 'transcript' : 'page';
+    const text = !hasText(r.status) ? 'none' : /^youtube-captions/.test(r.method || '') ? 'transcript' : 'page';
     out.push({
       n: out.length + 1,
       url: r.url,

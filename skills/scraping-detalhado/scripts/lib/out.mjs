@@ -41,6 +41,42 @@ export function saveMarkdown(outDir, meta, body) {
   return file;
 }
 
+/**
+ * Save a page that has text ("ok" or "partial") and return its report row. "partial" also tells what is missing.
+ * r: result of a tier (status, reason, missing, title, words, notes, content). meta: more frontmatter fields.
+ */
+export function savePage(outDir, url, r, method, meta = {}) {
+  const partial = r.status === 'partial';
+  const missing = partial ? r.missing.slice(0, 20) : undefined;
+  const file = saveMarkdown(
+    outDir,
+    {
+      source_url: url,
+      final_url: r.finalUrl && r.finalUrl !== url ? r.finalUrl : undefined,
+      title: r.title || '',
+      fetched_at: new Date().toISOString(),
+      method,
+      status: partial ? 'partial' : undefined,
+      missing: missing?.map((m) => `${m.type}: ${m.text}`),
+      words: r.words,
+      notes: r.notes,
+      ...meta,
+    },
+    r.content,
+  );
+  return {
+    url,
+    status: r.status,
+    method,
+    words: r.words,
+    title: r.title,
+    file,
+    reason: partial ? r.reason : undefined,
+    missing,
+    notes: r.notes?.length ? r.notes : undefined,
+  };
+}
+
 /** Append one result row to <out>/_report.jsonl and print it as one short JSON line. */
 export function report(outDir, row) {
   fs.mkdirSync(outDir, { recursive: true });
@@ -70,7 +106,7 @@ export function writeReportMd(outDir) {
     '|---|---|---|---|---|',
     ...rows.map((r) =>
       `| ${esc(r.status)} | ${esc(r.method)} | ${r.words ?? ''} | ${esc((r.title || '').slice(0, 70))} | ${esc(
-        r.file ? path.relative(outDir, r.file) : `${r.url} ${r.reason || ''}`,
+        r.file ? `${path.relative(outDir, r.file)}${r.reason ? ` (${r.reason})` : ''}` : `${r.url} ${r.reason || ''}`,
       )} |`,
     ),
     '',

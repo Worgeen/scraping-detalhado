@@ -1,9 +1,9 @@
 {
   "name": "scraping-detalhado",
-  "version": "0.3.0",
-  "description": "Scrape web pages, docs, PDFs, YouTube and social media into complete Markdown files: r.jina.ai first, then headless Chrome, then the user's own Chrome only with permission.",
+  "version": "0.4.0",
+  "description": "Scrape web pages, docs, PDFs, YouTube and social media into complete Markdown files: Scrapy through Zyte API (optional, also whole sites), r.jina.ai, headless Chrome, and the user's own Chrome only with permission.",
   "license": "MIT",
   "author": { "name": "Worgeen" },
   "repository": "https://github.com/Worgeen/scraping-detalhado",
-  "keywords": ["scraping", "markdown", "jina", "playwright", "youtube", "transcript"]
+  "keywords": ["scraping", "scrapy", "zyte", "markdown", "jina", "playwright", "youtube", "transcript"]
 }

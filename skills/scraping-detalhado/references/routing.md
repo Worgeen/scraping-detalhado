@@ -1,6 +1,6 @@
 # Routing: which tool for which page
 
-`scrape.mjs` already does tier 1 → tier 2 and sends YouTube video URLs to the transcript method.
+`scrape.mjs` already chooses the way for each page (SKILL.md, Overview) and sends YouTube video URLs to the transcript method (with a Zyte key: only with `--local`).
 Use the rules below BEFORE you build the URL list, to save tokens and to avoid partial results.
 
 ## Documentation sites
@@ -18,7 +18,7 @@ Many docs sites publish a clean Markdown version for AI tools.
 
 ## Listing pages, archives, channels, feeds
 
-A single render returns only the first items. Use one of these, in this order:
+A single render returns only the first items. To save all pages below an address, use `--site` (needs Zyte). To get only a list, use one of these, in this order:
 
 1. RSS or Atom: `<site>/feed`, `<site>/rss`, `<site>/feed.xml`, `<site>/atom.xml`. Substack: `/feed`. YouTube channel (latest 15 videos only): `https://www.youtube.com/feeds/videos.xml?channel_id=<id>`.
 2. Sitemap: `<site>/sitemap.xml` (it can point to more sitemaps). It lists every page.
@@ -40,17 +40,17 @@ A single render returns only the first items. Use one of these, in this order:
 | LinkedIn | auth wall (sometimes a public summary) | Needs login. |
 | Facebook | page header only | Needs login. |
 | TikTok | profile frame, no captions | Video speech needs video-learn. |
-| Reddit | Jina is blocked | The browser tier usually works without login. |
+| Reddit | Jina is blocked without a key; with a Jina key it worked | The browser tier usually works without login. |
 
 Login flow: SKILL.md Step 3 (`ask-login`). The user logs in. You never type a password.
 
 ## Search result pages
 
-Do not scrape Google or Bing result pages. Jina is blocked there. Use the agent's web search tool to find URLs, then scrape the result pages.
+Do not scrape Google or Bing result pages. Jina is blocked there without a key. Use the agent's web search tool to find URLs, then scrape the result pages.
 
 ## PDFs and Office files
 
-- PDF and Office URLs: tier 1 (Jina parses them). Tier 2 cannot read PDFs. A failure is final: report it.
+- PDF URLs go directly to Jina, which parses them. Office URLs: if Zyte is in use, it passes them to Jina. Tier 2 cannot read PDFs. A failure is final: report it.
 - Scanned PDFs (images only) and text inside images: out of scope (no OCR). Report them.
 
 ## Paywalls

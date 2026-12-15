@@ -4,6 +4,7 @@
 import { depsRequire, loadConfig, profileDir, SetupError } from './config.mjs';
 import { htmlToMarkdown } from './convert.mjs';
 import { classify } from './validate.mjs';
+import { applyCompleteness } from './completeness.mjs';
 
 export async function openContext({ headed = false } = {}) {
   const { chromium } = depsRequire()('playwright-core');
@@ -23,20 +24,6 @@ export async function openContext({ headed = false } = {}) {
       throw new SetupError('NO_CHROME: Google Chrome is not installed. Install Chrome or set "browserChannel" in the config.');
     throw e;
   }
-}
-
-/** Run fn over items with at most `limit` tabs open at the same time. */
-export async function pool(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i], i);
-    }
-  });
-  await Promise.all(workers);
-  return results;
 }
 
 export function tabLimit(requested) {
@@ -127,14 +114,15 @@ export async function fetchPage(ctx, url, opts = {}) {
       const frag = await page.$eval(opts.selector, (el) => el.outerHTML).catch(() => null);
       html = frag ? `<html><head><title>${title}</title></head><body>${frag}</body></html>` : await page.content();
     } else html = await page.content();
-    const { markdown } = htmlToMarkdown(html, { url: finalUrl, selector: kept.size ? 'main' : opts.selector });
+    const converted = htmlToMarkdown(html, { url: finalUrl, selector: kept.size ? 'main' : opts.selector });
     const frames = await page.$$eval('iframe[src]', (fs) => fs.map((f) => f.src)).catch(() => []);
     const challengeFrame = (frames.find((s) => CHALLENGE_FRAME.test(s)) || '').split('?')[0] || undefined;
-    const v = classify({ url, title, content: markdown, finalUrl, httpStatus, challengeFrame });
+    const { markdown, missing } = converted;
+    const v = applyCompleteness(classify({ url, title, content: markdown, finalUrl, httpStatus, challengeFrame }), missing);
     const notes = [...v.notes];
     if (expanded) notes.push(`clicked ${expanded} "show more" controls`);
     if (kept.size) notes.push(`collected ${kept.size} list items while scrolling`);
-    return { ...v, notes, title, finalUrl, content: markdown, videos };
+    return { ...v, notes, title, finalUrl, content: markdown, videos, converted };
   } catch (e) {
     return { status: 'error', reason: String(e.message || e).split('\n')[0].slice(0, 160), words: 0, notes: [], content: '' };
   } finally {

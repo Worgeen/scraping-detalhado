@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/config.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const args = parseArgs(process.argv.slice(2));
+const args = parseArgs(process.argv.slice(2), ['zyte']);
 if (!args.out) {
   console.error('Usage: node selftest.mjs --out <empty test folder>');
   process.exit(1);
@@ -20,25 +20,29 @@ if (!args.out) {
 const out = path.resolve(args.out);
 fs.mkdirSync(out, { recursive: true });
 
-// expect: list of acceptable final statuses. method: expected tier when ok. must: text that must be in the file.
-const CASES = [
-  { url: 'https://akitaonrails.com/', expect: ['ok'], method: 'jina' },
+// expect: list of acceptable final statuses. method: expected tier when ok (not checked with --zyte).
+// must: text that must be in the file. refuses: the site refuses scrapers, so it is not sent through Zyte.
+const ALL = [
   { url: 'https://pt.wikipedia.org/wiki/Zettelkasten', expect: ['ok'], method: 'jina' },
   { url: 'https://github.com/jina-ai/reader', expect: ['ok'], method: 'jina' },
   { url: 'https://arxiv.org/pdf/2307.03172', expect: ['ok'], method: 'jina', must: /Lost in the Middle/i },
   { url: 'https://code.claude.com/docs/en/memory', expect: ['ok'], method: 'jina', maxWords: 12000 },
   { url: 'https://docs.stripe.com/api/charges/create?lang=python', expect: ['ok'], must: /import stripe|StripeClient|client\.v1\.charges/ },
-  { url: 'https://www.reddit.com/r/ClaudeAI/', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100 },
-  { url: 'https://lista.mercadolivre.com.br/ssd', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100 },
-  { url: 'https://www.ifood.com.br/', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100 },
-  { url: 'https://www.google.com/search?q=fabio+akita', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100 },
-  { url: 'https://www.instagram.com/anthropicai/', expect: ['login', 'ok'] },
-  { url: 'https://x.com/AnthropicAI', expect: ['login', 'ok'] },
-  { url: 'https://www.nytimes.com/2023/12/27/business/media/new-york-times-open-ai-microsoft-lawsuit.html', expect: ['paywall', 'blocked', 'ok'] },
-  { url: 'https://www.youtube.com/watch?v=CZSGIeRmYn8', expect: ['ok'], method: 'youtube-captions', must: /Akita/i, minWords: 1500 },
+  { url: 'https://docs.python.org/3/library/json.html', expect: ['ok'], method: 'jina', must: /```[\s\S]*import json/ },
+  { url: 'https://cwejman.github.io/OpenLight/research/icm-clief-notes.html', expect: ['not-found'] },
+  { url: 'https://www.reddit.com/r/ClaudeAI/', expect: ['ok', 'blocked'], minWords: 1000, refuses: true },
+  { url: 'https://lista.mercadolivre.com.br/ssd', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100, refuses: true },
+  { url: 'https://www.ifood.com.br/', expect: ['ok', 'blocked'], method: 'browser-headless', minWords: 100, refuses: true },
+  { url: 'https://www.google.com/search?q=fabio+akita', expect: ['ok', 'blocked'], minWords: 100, refuses: true },
+  { url: 'https://www.instagram.com/anthropicai/', expect: ['login', 'ok'], refuses: true },
+  { url: 'https://x.com/AnthropicAI', expect: ['login', 'ok'], refuses: true },
+  { url: 'https://www.nytimes.com/2023/12/27/business/media/new-york-times-open-ai-microsoft-lawsuit.html', expect: ['paywall', 'blocked', 'ok'], refuses: true },
+  { url: 'https://www.youtube.com/watch?v=CZSGIeRmYn8', expect: ['ok'], method: 'youtube-captions', must: /Akita/i, minWords: 1500, refuses: true },
 ];
+const CASES = args.zyte ? ALL.filter((c) => !c.refuses) : ALL;
 
-const run = spawnSync(process.execPath, [path.join(here, 'scrape.mjs'), '--out', out, ...CASES.map((c) => c.url)], {
+// Without --zyte the battery is free: it never uses the Zyte key.
+const run = spawnSync(process.execPath, [path.join(here, 'scrape.mjs'), ...(args.zyte ? [] : ['--no-zyte']), '--out', out, ...CASES.map((c) => c.url)], {
   encoding: 'utf8',
   maxBuffer: 20 * 1024 * 1024,
 });
@@ -62,7 +66,7 @@ for (const c of CASES) {
   const r = rows.get(c.url) || { status: 'missing' };
   const why = [];
   if (!c.expect.includes(r.status)) why.push(`status ${r.status}, expected ${c.expect.join('/')}`);
-  if (r.status === 'ok' && c.method && r.method !== c.method) why.push(`tier ${r.method}, expected ${c.method}`);
+  if (!args.zyte && r.status === 'ok' && c.method && r.method !== c.method) why.push(`tier ${r.method}, expected ${c.method}`);
   if (r.status === 'ok' && c.must) {
     const text = r.file && fs.existsSync(r.file) ? fs.readFileSync(r.file, 'utf8') : '';
     if (!c.must.test(text)) why.push(`missing text ${c.must}`);

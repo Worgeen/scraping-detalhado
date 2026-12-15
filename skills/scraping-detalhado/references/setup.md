@@ -4,7 +4,7 @@ The scripts need 4 npm packages (about 15 MB in total):
 
 | Package | Why |
 |---|---|
-| `playwright-core` | Controls the headless browser (tier 2). It uses the Google Chrome that is already installed. It does NOT download a browser. |
+| `playwright-core` | Controls the hidden browser. It uses the Google Chrome that is already installed. It does NOT download a browser. |
 | `turndown` + `turndown-plugin-gfm` | HTML → Markdown on this computer. Jina uses the same library. |
 | `@mixmark-io/domino` | Reads HTML without a browser (used by the converter). |
 
@@ -22,7 +22,7 @@ The headless browser profile (cookies and logins of the scraping browser) goes t
      - Other Windows: `%USERPROFILE%\.scraping-detalhado-deps`
      - macOS / Linux: `~/.scraping-detalhado-deps`
    - Check the user's saved preferences first. If they name a disk or folder for programs, suggest a folder there.
-3. If the user says no: tier 1 still works. Run `scrape.mjs` with `--no-browser`. Tell the user that tier 2, local conversion and YouTube need the install.
+3. If the user says no: Jina still works. Run `scrape.mjs` with `--no-browser`. Tell the user that the hidden browser, the completeness check, YouTube and Zyte need the install.
 4. If the user says yes, run:
    ```
    node "<skill>/scripts/setup.mjs" --deps-dir "<chosen folder>"
@@ -49,6 +49,18 @@ The headless browser profile (cookies and logins of the scraping browser) goes t
 - Move: run `setup.mjs --deps-dir "<new folder>"`, then delete the old folder (ask the user first).
 - Remove: delete the chosen folder and `~/.scraping-detalhado.json` (ask the user first).
 
+## Before you install: check what is missing
+
+Run `node "<skill>/scripts/doctor.mjs"` first and read the JSON (`ok`, `offerZyte`, `offerJinaKey`, `zyte`). The user may have nothing installed and may not be a programmer. Use simple words, one action per step, and say what the user should see after each step.
+
+- `node` not found: you could not run this. Tell the user to install Node.js LTS from https://nodejs.org/en/download, open a new terminal, and start Claude Code again.
+- No Chrome: see "No Chrome" above.
+- Python is NOT needed for the basic install. It is only for Zyte (see below).
+
 ## Optional: Jina API key
 
 After the install, offer the key once: follow `references/jina-key.md`.
+
+## Optional: Zyte (Scrapy and whole-site mode)
+
+When `doctor.mjs` reports `"offerZyte": true`, offer it once after the install: follow `references/zyte-key.md`. It covers the key, the Python part (`setup.mjs --scrapy`, about 100 MB, same folder, run after the first setup) and the test. Do not ask for Zyte and for the Jina key in the same message. Ask for Zyte first, then the Jina key if the user said no to Zyte.

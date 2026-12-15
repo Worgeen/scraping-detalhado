@@ -7,13 +7,27 @@
 //   node browser.mjs links   --match <regex> [--scrolls N] <url>   list links, e.g. all videos of a channel
 //   node browser.mjs login   <url>                       VISIBLE window; the user logs in and closes it
 import { parseArgs, readUrlList, SetupError } from './lib/config.mjs';
-import { openContext, fetchPage, pool, tabLimit, listLinks, loginWindow, probeVideoPage } from './lib/browser.mjs';
+import { openContext, fetchPage, tabLimit, listLinks, loginWindow, probeVideoPage } from './lib/browser.mjs';
 import { isYouTubeVideo, youtubeTranscript, probeYouTube, fmtDuration } from './lib/youtube.mjs';
-import { saveMarkdown, report, writeReportMd } from './lib/out.mjs';
+import { hasText } from './lib/completeness.mjs';
+import { noRequest, perSite, STOPPED } from './lib/local.mjs';
+import { saveMarkdown, savePage, report, writeReportMd } from './lib/out.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const args = parseArgs(rest, ['expand', 'headed']);
-const urls = readUrlList(args);
+const asked = readUrlList(args);
+const urls = [];
+for (const url of asked) {
+  const never = noRequest(url);
+  if (!never) urls.push(url);
+  else if (args.out) report(args.out, { url, ...never });
+  else console.log(JSON.stringify({ url, ...never }));
+}
+const pages = urls.map((url) => ({ url }));
+if (asked.length && !urls.length) {
+  if (args.out) writeReportMd(args.out);
+  process.exit(0); // nothing that can be opened
+}
 
 function need(cond, msg) {
   if (!cond) {
@@ -32,19 +46,19 @@ try {
     need(args.out && urls.length, 'Usage: node browser.mjs fetch --out <folder> <url...>');
     const method = args.headed ? 'browser-headed' : 'browser-headless';
     const ctx = await openContext({ headed: !!args.headed });
-    await pool(urls, tabLimit(args.tabs), async (url) => {
+    const read = async ({ url }) => {
       const r = await fetchPage(ctx, url, { selector: args.selector, scrolls: args.scrolls, expand: !!args.expand, collect: args.collect });
-      if (r.status === 'ok') {
-        const file = saveMarkdown(args.out, { source_url: url, title: r.title, fetched_at: new Date().toISOString(), method, words: r.words, notes: r.notes }, r.content);
-        report(args.out, { url, status: 'ok', method, words: r.words, title: r.title, file, notes: r.notes.length ? r.notes : undefined });
-      } else report(args.out, { url, status: r.status, method, reason: r.reason });
-    });
+      if (hasText(r.status)) report(args.out, savePage(args.out, url, r, method));
+      else report(args.out, { url, status: r.status, method, reason: r.reason });
+      return r.status;
+    };
+    await perSite(pages, tabLimit(args.tabs), read, ({ url }) => report(args.out, { url, ...STOPPED }));
     await ctx.close();
     writeReportMd(args.out);
   } else if (cmd === 'youtube') {
     need(args.out && urls.length, 'Usage: node browser.mjs youtube --out <folder> <url...>');
     const ctx = await openContext({ headed: !!args.headed });
-    for (const url of urls) {
+    const read = async ({ url }) => {
       const r = await youtubeTranscript(ctx, url, { lang: args.lang });
       if (r.status === 'ok') {
         const file = saveMarkdown(
@@ -54,16 +68,20 @@ try {
         );
         report(args.out, { url, status: 'ok', method: 'youtube-captions', words: r.words, title: r.title, file });
       } else report(args.out, { url, status: r.status, method: 'youtube', title: r.title, duration: fmtDuration(r.durationSec), reason: r.reason });
-    }
+      return r.status;
+    };
+    await perSite(pages, 1, read, ({ url }) => report(args.out, { url, ...STOPPED }));
     await ctx.close();
     writeReportMd(args.out);
   } else if (cmd === 'probe') {
     need(urls.length, 'Usage: node browser.mjs probe <url...>');
     const ctx = await openContext({ headed: false });
-    await pool(urls, tabLimit(args.tabs), async (url) => {
+    const read = async ({ url }) => {
       const r = isYouTubeVideo(url) ? await probeYouTube(ctx, url) : await probeVideoPage(ctx, url);
       console.log(JSON.stringify({ ...r, duration: fmtDuration(r.durationSec), tracks: undefined }));
-    });
+      return r.status;
+    };
+    await perSite(pages, tabLimit(args.tabs), read, ({ url }) => console.log(JSON.stringify({ url, ...STOPPED })));
     await ctx.close();
   } else if (cmd === 'links') {
     need(urls[0] && args.match, 'Usage: node browser.mjs links --match <regex> [--scrolls N] <url>');

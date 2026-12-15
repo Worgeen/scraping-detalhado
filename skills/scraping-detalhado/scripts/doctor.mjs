@@ -6,7 +6,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { jinaKey, loadConfig, CONFIG_PATH, parseArgs } from './lib/config.mjs';
+import { spawnSync } from 'node:child_process';
+import { jinaKey, zyteKey, loadConfig, venvPython, CONFIG_PATH, parseArgs } from './lib/config.mjs';
+import { creditInfo } from './lib/credit.mjs';
 
 const args = parseArgs(process.argv.slice(2), ['deep']);
 const issues = [];
@@ -39,6 +41,15 @@ const chromePaths = {
 const chrome = chromePaths.find((p) => fs.existsSync(p));
 info.chrome = chrome || null;
 if (!chrome && (!cfg || (cfg.browserChannel || 'chrome') === 'chrome')) issues.push('NO_CHROME: Google Chrome not found in the usual folders.');
+
+// Zyte is optional: it is reported, but it is never an issue. offerZyte = ask the user once
+function hasScrapy() {
+  const py = venvPython();
+  if (!py || !fs.existsSync(py)) return false;
+  return spawnSync(py, ['-c', 'import scrapy, scrapy_zyte_api'], { timeout: 30000, windowsHide: true }).status === 0;
+}
+info.zyte = { key: !!zyteKey(), scrapy: hasScrapy(), credit: creditInfo() };
+info.offerZyte = (!info.zyte.key || !info.zyte.scrapy) && !cfg?.zyteAnswer;
 
 if (args.deep && !issues.length) {
   try {

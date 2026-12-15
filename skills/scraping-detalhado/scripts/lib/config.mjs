@@ -30,19 +30,28 @@ export function saveConfig(cfg) {
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
 }
 
-let cachedKey;
+const cachedKeys = {};
 /**
- * The optional Jina API key, or ''. On Windows it also reads the saved user variable, because a
- * terminal that was open before the user saved the key does not see it. Never print this value.
+ * An optional API key, or ''. An environment variable wins, also when it is empty (empty = off). On Windows it
+ * also reads the saved user variable, because a terminal that was open before the user saved the key does not
+ * see it. Never print this value.
  */
-export function jinaKey() {
-  if (cachedKey !== undefined) return cachedKey;
-  cachedKey = (process.env.JINA_API_KEY || '').trim();
-  if (!cachedKey && process.platform === 'win32') {
-    const r = spawnSync('reg', ['query', 'HKCU\\Environment', '/v', 'JINA_API_KEY'], { encoding: 'utf8', windowsHide: true });
-    cachedKey = ((r.stdout || '').match(/JINA_API_KEY\s+REG_\w+\s+(\S+)/) || [])[1] || '';
+function savedKey(name) {
+  if (name in cachedKeys) return cachedKeys[name];
+  let key = (process.env[name] || '').trim();
+  if (process.env[name] === undefined && process.platform === 'win32') {
+    const r = spawnSync('reg', ['query', 'HKCU\\Environment', '/v', name], { encoding: 'utf8', windowsHide: true });
+    key = ((r.stdout || '').match(new RegExp(name + '\\s+REG_\\w+\\s+(\\S+)')) || [])[1] || '';
   }
-  return cachedKey;
+  return (cachedKeys[name] = key);
+}
+export const jinaKey = () => savedKey('JINA_API_KEY');
+export const zyteKey = () => savedKey('ZYTE_API_KEY');
+
+/** The Python of the Scrapy environment (setup.mjs --scrapy), or null when there is no install folder. */
+export function venvPython() {
+  const dir = loadConfig()?.depsDir;
+  return dir ? path.join(dir, 'venv', ...(process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'])) : null;
 }
 
 export class SetupError extends Error {}
